@@ -33,7 +33,16 @@ on public.leaderboard_scores (score desc, created_at asc);
 create index if not exists leaderboard_scores_score_created_id_idx
 on public.leaderboard_scores (score desc, created_at asc, id asc);
 
+-- A signed game session can submit at most one score, even across function instances.
+alter table public.leaderboard_scores add column if not exists game_session_id uuid;
+create unique index if not exists leaderboard_scores_game_session_id_idx
+on public.leaderboard_scores (game_session_id) where game_session_id is not null;
+
 alter table public.leaderboard_scores enable row level security;
+
+-- Public clients need only the display fields, not internal game session IDs.
+revoke select on public.leaderboard_scores from anon, authenticated;
+grant select (id, player_name, score, created_at) on public.leaderboard_scores to anon, authenticated;
 
 drop policy if exists "leaderboard_scores_select_all" on public.leaderboard_scores;
 create policy "leaderboard_scores_select_all"

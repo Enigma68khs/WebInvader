@@ -49,20 +49,11 @@ export async function verifySessionToken(token: string, secret: string) {
     return null
   }
 
-  const key = await getSigningKey(secret)
-  const signatureBytes = Uint8Array.from(base64UrlDecode(signature), (char) => char.charCodeAt(0))
-  const isValid = await crypto.subtle.verify(
-    'HMAC',
-    key,
-    signatureBytes,
-    encoder.encode(payload),
-  )
-
-  if (!isValid) {
-    return null
-  }
-
   try {
+    const key = await getSigningKey(secret)
+    const signatureBytes = Uint8Array.from(base64UrlDecode(signature), (char) => char.charCodeAt(0))
+    const isValid = await crypto.subtle.verify('HMAC', key, signatureBytes, encoder.encode(payload))
+    if (!isValid) return null
     const parsed = JSON.parse(base64UrlDecode(payload)) as GameSession
     if (
       typeof parsed.sessionId !== 'string' ||

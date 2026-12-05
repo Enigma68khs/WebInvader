@@ -276,19 +276,22 @@ Deno.serve(async (req) => {
     return jsonResponse(400, { error: 'Expired game session' }, corsHeaders)
   }
 
-  if (!isPlausibleSubmission(score, session.startStage, elapsedMs)) {
+  if (!isPlausibleSubmission(score, session.startStage, elapsedMs) || now - session.issuedAt < MIN_SUBMISSION_ELAPSED_MS) {
     return jsonResponse(400, { error: 'Implausible score payload' }, corsHeaders)
   }
 
   const { data: inserted, error } = await supabaseAdmin
     .from(TABLE_NAME)
-    .insert([{ player_name: playerName, score }])
+    .insert([{ player_name: playerName, score, game_session_id: session.sessionId }])
     .select('id, created_at')
     .single()
 
   const insertedScore = inserted as InsertedScore | null
 
   if (error || !insertedScore) {
+    if (error?.code === '23505') {
+      return jsonResponse(409, { error: 'Game session already submitted' }, corsHeaders)
+    }
     console.error('submit-score insert failed', error)
     return jsonResponse(500, { error: 'Failed to store score' }, corsHeaders)
   }

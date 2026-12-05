@@ -18,7 +18,11 @@ export function parseAllowedOrigins(value: string | undefined) {
 
 export function getAllowedOrigins() {
   const configured = parseAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'))
-  return configured.size > 0 ? configured : DEFAULT_ALLOWED_ORIGINS
+  const origins = configured.size > 0 ? configured : new Set(DEFAULT_ALLOWED_ORIGINS)
+  for (const origin of parseAllowedOrigins(Deno.env.get('EXTRA_ALLOWED_ORIGINS'))) {
+    origins.add(origin)
+  }
+  return origins
 }
 
 export function getCorsHeaders(origin: string | null, allowedOrigins = getAllowedOrigins()): HeadersInit {

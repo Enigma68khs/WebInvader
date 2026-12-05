@@ -101,7 +101,6 @@ let bossFightStartFrame = null;
 let bossDefeatSummary = null;
 let gameSession = null;
 const languageOrder = ['ko', 'zh', 'en'];
-const HIGH_SCORE_STORAGE_KEY = 'webinvader.highscores.v1';
 const SCORE_HISTORY_STORAGE_KEY = 'webinvader.score-history.v1';
 const VISIT_STATS_STORAGE_KEY = 'webinvader.visit-stats.v1';
 const MAX_HIGH_SCORES = 5;
@@ -390,26 +389,6 @@ function sanitizeScoreHistoryEntries(entries) {
     return sanitizeScoreEntries(entries);
 }
 
-function loadHighScores() {
-    try {
-        const raw = window.localStorage.getItem(HIGH_SCORE_STORAGE_KEY);
-        if (!raw) return [];
-
-        const parsed = JSON.parse(raw);
-        return sanitizeHighScoreEntries(parsed);
-    } catch {
-        return [];
-    }
-}
-
-function saveHighScores() {
-    try {
-        window.localStorage.setItem(HIGH_SCORE_STORAGE_KEY, JSON.stringify(highScores));
-    } catch {
-        // Ignore storage failures and keep runtime state.
-    }
-}
-
 function loadScoreHistory() {
     try {
         const raw = window.localStorage.getItem(SCORE_HISTORY_STORAGE_KEY);
@@ -512,10 +491,6 @@ async function startRemoteGameSession(startStage) {
         startedAt,
         startStage: Number.isInteger(data.startStage) ? data.startStage : startStage
     };
-}
-
-function mergeHighScoreEntry(entry) {
-    return sanitizeHighScoreEntries([...highScores, entry]);
 }
 
 function mergeScoreHistoryEntry(entry) {
@@ -701,7 +676,7 @@ async function refreshHighScores() {
     if (!supabaseClient) {
         leaderboardSource = 'local';
         leaderboardLoading = false;
-        highScores = sanitizeHighScoreEntries(scoreHistory.length ? scoreHistory : loadHighScores());
+        highScores = sanitizeHighScoreEntries(scoreHistory);
         renderLeaderboard();
         return;
     }
@@ -720,7 +695,7 @@ async function refreshHighScores() {
     if (error) {
         leaderboardSource = 'local';
         leaderboardLoading = false;
-        highScores = sanitizeHighScoreEntries(scoreHistory.length ? scoreHistory : loadHighScores());
+        highScores = sanitizeHighScoreEntries(scoreHistory);
         renderLeaderboard();
         return;
     }
@@ -731,7 +706,6 @@ async function refreshHighScores() {
             score: entry.score
         }))
     );
-    saveHighScores();
     leaderboardSource = 'global';
     leaderboardLoading = false;
     renderLeaderboard();
@@ -780,9 +754,8 @@ async function submitHighScore(entry) {
 
         if (error) {
             scoreHistory = mergeScoreHistoryEntry(normalizedEntry);
-            highScores = mergeHighScoreEntry(normalizedEntry);
+            highScores = sanitizeHighScoreEntries(scoreHistory);
             saveScoreHistory();
-            saveHighScores();
             leaderboardSource = 'local';
             leaderboardLoading = false;
             renderLeaderboard();
@@ -808,9 +781,8 @@ async function submitHighScore(entry) {
     }
 
     scoreHistory = mergeScoreHistoryEntry(normalizedEntry);
-    highScores = mergeHighScoreEntry(normalizedEntry);
+    highScores = sanitizeHighScoreEntries(scoreHistory);
     saveScoreHistory();
-    saveHighScores();
     leaderboardSource = 'local';
     renderLeaderboard();
     return {
@@ -2713,10 +2685,7 @@ canvas.addEventListener('touchcancel', handleTouchEnd);
 
 supabaseClient = createSupabaseClient();
 scoreHistory = loadScoreHistory();
-if (!scoreHistory.length) {
-    scoreHistory = sanitizeScoreHistoryEntries(loadHighScores());
-}
-highScores = sanitizeHighScoreEntries(scoreHistory.length ? scoreHistory : loadHighScores());
+highScores = sanitizeHighScoreEntries(scoreHistory);
 leaderboardSource = supabaseClient ? 'global' : 'local';
 leaderboardLoading = Boolean(supabaseClient);
 syncLanguageUI();

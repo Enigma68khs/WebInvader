@@ -80,6 +80,15 @@ SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PROJECT_PUBLISHABLE_KEY
 https://web-invader.vercel.app,https://web-invader-cqtofi8fn-kimhsqq-7012s-projects.vercel.app
 ```
 
+## Netlify 배포
+
+- `netlify.toml`은 `npm run build` 결과인 `dist`를 배포합니다.
+- 무료 플랜에서 사이트를 생성한 후, Netlify 환경 변수에 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`를 설정하고 다시 빌드합니다. 이 값은 브라우저에 공개되는 값입니다. service role 키와 세션 서명 비밀은 Netlify 프런트엔드 설정에 넣지 않습니다.
+- 실제 Netlify 사이트 주소를 확인한 뒤 Supabase 함수의 `ALLOWED_ORIGINS`에 기존 주소와 함께 추가합니다.
+- 이 버전의 `submit-score` 함수를 배포하기 **전에** SQL Editor에서 `supabase-schema.sql`을 적용해야 합니다. 점수 테이블의 `game_session_id`와 고유 인덱스가 중복 제출을 방지합니다.
+- SQL과 함수 배포 후 브라우저에서 새 게임의 점수 저장, 중복 제출 거부, 순위 조회 및 방문자 수를 확인합니다. 로컬 점수와 글로벌 점수는 별도로 표시됩니다.
+- 무료 플랜은 사용 한도나 비활성 정책에 따라 중단될 수 있습니다. 일시 중지 상태와 복구 가능 여부는 Supabase 대시보드에서 확인해야 합니다.
+
 ## 공개 저장소에 올린 뒤 점검할 것
 
 - 이미 커밋된 값이 `sb_publishable` 또는 `anon` 키라면, 그것만으로 즉시 치명적인 비밀 유출은 아닐 가능성이 큽니다. 대신 RLS 정책과 공개 쓰기 권한을 먼저 점검해야 합니다.
