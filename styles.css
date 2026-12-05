@@ -649,7 +649,8 @@ button:disabled {
 }
 
 .ad-slot-game {
-    margin-top: 4px;
+    /* Keep a clear buffer between any future ad and the gameplay controls. */
+    margin-top: 150px;
 }
 
 .site-footer {
