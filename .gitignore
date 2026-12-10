@@ -1,3 +1,4 @@
 supabase-config.local.js
 supabase/functions/.env
+supabase/.temp/
 dist
